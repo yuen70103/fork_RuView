@@ -58,13 +58,13 @@ jobs:
           # Inline config: anon listener on 11883 only — no TLS, no auth,
           # OK for CI because we test the wire shape, not security.
           # Production deployments enable mTLS per ADR-115 §3.9.
-          cat > /tmp/mosquitto-ci.conf <<'EOF'
-          listener 11883
+          sudo tee /etc/mosquitto/conf.d/ci-local.conf >/dev/null <<'EOF'
+          listener 11883 127.0.0.1
           allow_anonymous true
           persistence false
           log_dest stdout
           EOF
-          mosquitto -c /tmp/mosquitto-ci.conf -d
+          sudo systemctl start mosquitto
           for i in {1..20}; do
             if mosquitto_pub -h 127.0.0.1 -p 11883 -t healthcheck -m ok -q 0 2>/dev/null; then
               echo "mosquitto reachable on 11883"; exit 0
@@ -114,5 +114,4 @@ jobs:
       - name: Dump broker logs on failure
         if: failure()
         run: |
-          docker ps -a
-          docker logs $(docker ps -aqf "ancestor=eclipse-mosquitto:2.0.18") || true
+          sudo journalctl -u mosquitto --no-pager -n 80 || true
