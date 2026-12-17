@@ -66,6 +66,15 @@ jobs:
         working-directory: v2
         run: rustup target add wasm32-unknown-unknown
 
+      # Keep Git dependency checkout paths within Windows limits.
+      - name: Configure Windows Cargo fetch paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          "CARGO_HOME=$env:SystemDrive\cargo-ci" >> $env:GITHUB_ENV
+          "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> $env:GITHUB_ENV
+
       - name: Cache cargo
         uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32
         with:
